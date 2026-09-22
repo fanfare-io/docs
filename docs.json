@@ -208,6 +208,7 @@
               "sdk/components/react",
               "sdk/components/theming",
               "sdk/components/fonts",
+              "sdk/components/sizing",
               "sdk/components/slots",
               "sdk/components/i18n",
               "sdk/components/web-components"
