@@ -1,0 +1,139 @@
+---
+title: Countdown
+description: The countdown primitive the widget uses for its timers.
+---
+
+`Countdown` is a public export of the React and Solid adapters. The widget draws its own timers with it — a drop opening, a queue closing, a claim window — and you can use it directly in your own UI, such as a custom slot.
+
+```tsx
+import { Countdown } from "@fanfare-io/fanfare-sdk-react";
+
+<Countdown targetDate={opensAt} size="hero" />;
+```
+
+Render it inside a `.fanfare-themed` root — `ThemeProvider` or `ExperienceWidget` renders one — since its look comes from the SDK stylesheet under that root.
+
+## Props
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `targetDate` | `Date \| string \| number` | — | The deadline to count down to. |
+| `layout` | `"cells" \| "inline"` | `"cells"` | `cells` renders one box per time unit; `inline` renders a single line that fits inside a sentence, a ledger row or a button. |
+| `cells` | `"unit" \| "digit"` | `"unit"` | Numeral granularity under `layout="cells"`: one text node per unit, or one box per digit. |
+| `format` | `"labelled" \| "clock"` | `"labelled"` | How the time is spelled wherever it is written as one line. `labelled` renders `14m 57s`; `clock` renders `02:00` or `1:15:17`. |
+| `size` | `"default" \| "hero"` | `"default"` | `hero` is the larger display; the two differ only in scale. Applies to `layout="cells"`. |
+| `paused` | `boolean` | `false` | Holds the last rendered value. |
+| `showDays` | `boolean` | `true` | Whether days appear. Days are shown only while at least one day remains. |
+| `showHours` | `boolean` | `true` | Whether hours appear. |
+| `showMinutes` | `boolean` | `true` | Whether minutes appear. |
+| `showSeconds` | `boolean` | `true` | Whether seconds appear. |
+| `expiredLabel` | `string` | — | Rendered in place of the timer once the target has passed. |
+| `onComplete` | `() => void` | — | Called once when the countdown reaches zero. |
+| `className` | `string` | — | Merged onto the root element. |
+
+`layout` accepts only `"cells"` and `"inline"`; the earlier names `"swiss"` and `"compact"` are not accepted.
+
+A unit you hide keeps no value of its own and its magnitude carries into the next unit that is shown, so hiding hours turns `1h 5m` into `65` minutes.
+
+## `format="clock"`
+
+The clock spelling is used in three places: the `inline` layout, the single-line fallback the `cells` layout swaps to when its `widget` container is narrower than `288px`, and — always, whatever `format` says — the string assistive technology is given.
+
+The rule has four clauses:
+
+- Minutes and seconds are always part of a clock, whatever `showMinutes` and `showSeconds` say. An `mm:ss` shape is what choosing this format asks for.
+- The rendered units run from the most significant unit still holding a value down to seconds, and never shorter than minutes-and-seconds.
+- Padding is a two-digit minimum, never a truncation.
+- The leading unit is unpadded, unless it is minutes — which stay two-digit so the display never changes width.
+
+| Time remaining | Rendered |
+| --- | --- |
+| 45 seconds | `00:45` |
+| 90 seconds | `01:30` |
+| 90 minutes | `1:30:00` |
+| 26 hours | `1:02:00:00` |
+| 90 minutes with `showHours={false}` | `90:00` |
+
+## `paused`
+
+A paused countdown runs no interval, never calls `onComplete`, and stops announcing — its live region falls silent. On resume it re-reads the clock rather than continuing from the value it held.
+
+Pause a countdown when the deadline is no longer yours to enforce. Freeze and caption it; do not hide it.
+
+## Accessibility
+
+The visual layouts are `aria-hidden`. One visually-hidden sibling carries `role="timer"`, so exactly one live region exists whatever the container width makes visible, and whether or not the target has passed. While the countdown runs, that region reads the clock spelling.
+
+Once the target passes: with `expiredLabel`, the component renders that label muted and the live region carries the label silently; without one, it renders zeros at reduced opacity and marks the root `data-past`.
+
+## The server-anchored clock
+
+Pass `serverNow` — a server-minted ISO timestamp — to `FanfareProvider`, and every countdown beneath it counts against the server's clock rather than the device's. The web component takes the same value as the `server-now` attribute.
+
+```tsx
+<FanfareProvider
+  organizationId="org_123"
+  publishableKey="pk_live_123"
+  ssr
+  serverNow={serverNowIso}
+>
+  <ExperienceWidget experienceId="exp_123" />
+</FanfareProvider>
+```
+
+```html
+<fanfare-experience-widget
+  experience-id="exp_123"
+  server-now="2026-01-01T00:00:00.000Z"
+></fanfare-experience-widget>
+```
+
+With a clock in scope the countdown is deterministic on the server and on the client's first paint, so it renders into server markup and hydrates cleanly, then advances on a fixed offset from the anchor. Without one, the value derives from device time and the component renders nothing until after mount.
+
+## Tokens
+
+The countdown's geometry, colour, label placement, separator and inline type come from `--ff-countdown-*` custom properties declared on `.fanfare-themed`. Override any of them in your own stylesheet on that element.
+
+| Custom property                    | Default                                                                    | What it drives                                                                                      |
+| ---------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `--ff-numeral-advance`             | `0.6`                                                                      | The advance width of one digit as a fraction of the font size, used to fit countdown numerals       |
+| `--ff-countdown-cell-gap`          | `4px`                                                                      | Gap between countdown unit cells                                                                    |
+| `--ff-countdown-cell-padding`      | `0`                                                                        | Padding inside a countdown unit cell                                                                |
+| `--ff-countdown-cell-radius`       | Follows `corners`: `0.3em` at `soft`                                       | Corner radius of a countdown unit cell                                                              |
+| `--ff-countdown-cell-border-width` | `0px`                                                                      | Border width of a countdown unit cell                                                               |
+| `--ff-countdown-cell-bg`           | `transparent`                                                              | Background of a countdown unit cell                                                                 |
+| `--ff-countdown-cell-shadow`       | `none`                                                                     | Shadow on a countdown unit cell                                                                     |
+| `--ff-countdown-cell-shadow-hover` | `var(--ff-countdown-cell-shadow)`                                          | Shadow on a hovered countdown unit cell, on pointer devices                                         |
+| `--ff-countdown-numeral-color`     | `var(--ff-color-foreground)`                                               | Colour of a countdown's numerals                                                                    |
+| `--ff-countdown-numeral-font`      | `var(--ff-font-heading)`; `var(--ff-font-mono)` under `retro` and `clean`  | Font family of a countdown's numerals, at every size and granularity                                |
+| `--ff-countdown-label-color`       | `var(--ff-color-muted-foreground)`                                         | Colour of a unit cell's label                                                                       |
+| `--ff-countdown-label-size`        | `9.5px`                                                                    | Font size of a unit cell's label                                                                    |
+| `--ff-countdown-label-order`       | `1`                                                                        | Flex order of the label inside its cell — `0` puts it above the numerals                            |
+| `--ff-countdown-separator-glyph`   | `":"`                                                                      | Glyph drawn between countdown units                                                                 |
+| `--ff-countdown-separator-display` | `inline`; `none` under `rounded` and `retro`, and on a four-unit countdown | Whether the separator renders                                                                       |
+| `--ff-countdown-separator-color`   | `color-mix(in oklab, var(--ff-color-muted) 45%, transparent)`              | Colour of the separator                                                                             |
+| `--ff-countdown-inline-size`       | `inherit`                                                                  | Font size of the inline countdown run                                                               |
+| `--ff-countdown-inline-weight`     | `700`                                                                      | Font weight of the inline countdown run                                                             |
+| `--ff-countdown-inline-tracking`   | `0`                                                                        | Letter spacing of the inline countdown run                                                          |
+| `--ff-countdown-numeral-min`       | `20px`                                                                     | Floor of the fitted numeral size                                                                    |
+| `--ff-countdown-numeral-max`       | `44px`; `64px` for the hero countdown                                      | Ceiling of the fitted numeral size                                                                  |
+| `--ff-countdown-reserve-outer`     | `40px`                                                                     | Width the panel's own padding takes out of the numeral fit                                          |
+| `--ff-countdown-reserve-cell`      | `0px`                                                                      | Width each cell's padding and border take out of the fit                                            |
+| `--ff-countdown-reserve-gap`       | `12px`                                                                     | Width each gap between cells takes out of the fit; the separator glyph is counted with the numerals |
+
+The numeral size is fitted to the container between `numeral-min` and `numeral-max`. The `reserve-*` tokens name the horizontal space the numerals cannot have — the panel's own padding, plus each cell's padding and border and each gap's width.
+
+### Presets, settings and size
+
+A default you do not override can still change with the preset the `variant` names, the theme's `appearance.corners` setting, or the countdown's own size:
+
+| Source | What it sets |
+| --- | --- |
+| `rounded` | `separator-display` `none`, `reserve-cell` `4px`, `reserve-gap` `8px`, `cell-gap` `8px` |
+| `retro` | `numeral-font` `var(--ff-font-mono)`, `separator-display` `none`, `reserve-cell` `12px`, `reserve-gap` `12px`, `cell-gap` `8px`; numerals render as split-flap leaves |
+| `clean` | `numeral-font` `var(--ff-font-mono)`, `reserve-cell` `4px`, `separator-color` `color-mix(in oklab, var(--ff-color-muted) 30%, transparent)` |
+| `appearance.corners` | `cell-radius`: `0px` at `square`, `8px` at `subtle`, `0.3em` at `soft`, `0.36em` at `pill` |
+| `size="hero"` | `numeral-max` `64px`, in every preset |
+| Four unit cells on screen | `separator-display` `none` — four labels plus three separators need more width than the widget has |
+
+Each preset also sets its own `--ff-numeral-advance`, the digit width the fit divides by.

@@ -235,7 +235,8 @@
               "sdk/reference/configuration",
               "sdk/reference/types",
               "sdk/reference/testing",
-              "sdk/reference/content-security-policy"
+              "sdk/reference/content-security-policy",
+              "sdk/reference/countdown"
             ]
           }
         ]
