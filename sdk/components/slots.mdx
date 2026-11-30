@@ -60,11 +60,15 @@ The `granted` slot's `grant` prop is the grant **token string** (`grant?: string
 
 Slot props include the current `snapshot`, `view`, and `error` where relevant, plus state-specific callbacks such as `onStart`, `onEnter`, `onLeave`, or `onRetry`.
 
+Inside the `enterable` and `participating` slots the slot's `sequence` is a routed `SequenceView`; participating views expose their live data as the `display$` atom (not `state$`). Subscribe to it (for example with `useNanostore`) to render real-time fields such as queue position.
+
 ## Checkout slots
+
+Three slots serve a Fanfare-managed payment. A win an organization settles through its own checkout — `settlement.processor: "external"` on the granted state — never reaches any of them: the widget hands that consumer the organization's checkout instead.
 
 ### `paymentCollection`
 
-Every arm carries `savedPaymentMethods`, `onEnter` (submits the pre-auth entry or confirms the at-end checkout), `isEntering`, `paymentProvider?` (the processor's client configuration as the server supplied it — absent when it could not be read), `pendingAction?` (present while the processor waits on an out-of-band step such as a bank challenge), and `onRetryPaymentConfig?` (re-reads the consumer's journeys so a missing configuration can arrive; it is the panel's only recovery, since the value is a prop).
+Every arm carries `savedPaymentMethods`, `onEnter(paymentInput)` (submits the pre-auth entry or confirms the at-end checkout), `isEntering`, `paymentProvider?` (the processor's client configuration as the server supplied it — absent when it could not be read, and on the re-entry view, which carries none), `pendingAction?` (present while the processor waits on an out-of-band step such as a bank challenge), and `onRetryPaymentConfig?` (re-reads the consumer's journeys so a missing configuration can arrive; it is the panel's only recovery, since the value is a prop).
 
 `intent` discriminates the three audiences:
 
@@ -72,9 +76,11 @@ Every arm carries `savedPaymentMethods`, `onEnter` (submits the pre-auth entry o
 | --- | --- | --- |
 | `"enter"` | Collects the authorization hold before first entry. | `preAuthAmount`, `preAuthCurrencyCode` |
 | `"reenter"` | Collects the hold again after one failed or expired while the drop is still open. | `preAuthAmount`, `preAuthCurrencyCode` |
-| `"checkout"` | Collects after a granted internal at-end win. | `onResume`, `expiresAt?`, `expiryPaused` |
+| `"checkout"` | Collects after a granted internal at-end win. | `onResume`, `expiresAt?`, `expiryPaused`, `onChangeSelection?` |
 
-The checkout arm carries no hold amount, and the pre-auth arms do not expose `onResume`.
+`preAuthAmount` is a string, never a number. The checkout arm carries no hold amount and exposes `onResume` to resume its paused confirm; the pre-auth arms do not expose `onResume`. `onChangeSelection`, present while the pick being paid for may still change, withdraws the payment form and opens the picker on the held pair; the payment step returns once the consumer confirms a pair or backs out.
+
+The charged amount is derived server-side at confirm time. A slot submits a payment method and never an amount, and renders only the figures the view carries.
 
 #### The claim window
 
@@ -83,7 +89,7 @@ The checkout arm alone carries the claim window:
 - `expiresAt` — the grant expiry as a **milliseconds epoch**: the deadline the claim window counts down to.
 - `expiryPaused` — `true` while the deadline is the server's alone, so the SDK is not enforcing it. A pending bank action, or an internal at-end settlement in progress, puts the window here.
 
-A custom `paymentCollection` slot should count down to `expiresAt`, and when `expiryPaused` becomes true it should **freeze the timer at its last value and caption why** — never hide it and never keep ticking a limit nobody is enforcing. The `Countdown` primitive's `paused` prop does exactly this: it holds the value, runs no interval, and falls silent.
+A custom `paymentCollection` slot should count down to `expiresAt`, and when `expiryPaused` becomes true it should **freeze the timer at its last value and caption why** — never hide it and never keep ticking a limit nobody is enforcing. The [`Countdown`](/sdk/reference/countdown) primitive's `paused` prop does exactly this: it holds the value, runs no interval, and falls silent.
 
 ```tsx
 <ExperienceWidget
@@ -97,7 +103,6 @@ A custom `paymentCollection` slot should count down to `expiresAt`, and when `ex
               targetDate={props.expiresAt}
               layout="inline"
               format="clock"
-              tone="auto"
               paused={props.expiryPaused}
             />
           ) : null}
@@ -117,6 +122,14 @@ A custom `paymentCollection` slot should count down to `expiresAt`, and when `ex
 
 When a journey ends carrying both a completed checkout and a re-entry opportunity, `paymentCollection` wins: the consumer is shown the live opportunity rather than the past receipt.
 
+#### Overriding `paymentCollection`
+
+This slot replaces the SDK's entire card-collection and challenge machinery. An override owns:
+
+- **Card collection.** Load your own card entry and produce a `PaymentInput` — `{ type: "saved", paymentMethodId }` from `savedPaymentMethods`, or `{ type: "new", stripePaymentMethodId }` from a payment method you created yourself.
+- **The bank challenge (SCA).** When `pendingAction` is present, run the challenge yourself. There is no server-side resume on this slot: call `onEnter` again with the *identical* `PaymentInput`, or the consumer's card is authorized twice.
+- **Recovery.** `onEnter` rejects on a recoverable payment failure, such as a declined card. The rejection is the override's to render.
+
 ### `checkoutProcessing`
 
 Rendered while a submitted payment is settling. It receives the shared props only. The default panel announces itself once to assistive technology.
@@ -131,8 +144,6 @@ Rendered when a checkout has completed. Its props are discriminated by `kind`:
 | `"purchase"` | `checkout` |
 
 A Fanfare-managed payment is terminal: it produces a receipt, never an admission credential. The `"purchase"` arm therefore has no `admissionGrant` at all, and a slot that reads `props.admissionGrant` without narrowing on `kind` does not type-check.
-
-Inside the `enterable` and `participating` slots the slot's `sequence` is a routed `SequenceView`; participating views expose their live data as the `display$` atom (not `state$`). Subscribe to it (for example with `useNanostore`) to render real-time fields such as queue position.
 
 ## Render prop
 
