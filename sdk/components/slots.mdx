@@ -127,7 +127,7 @@ When a journey ends carrying both a completed checkout and a re-entry opportunit
 This slot replaces the SDK's entire card-collection and challenge machinery. An override owns:
 
 - **Card collection.** Load your own card entry and produce a `PaymentInput` — `{ type: "saved", paymentMethodId }` from `savedPaymentMethods`, or `{ type: "new", stripePaymentMethodId }` from a payment method you created yourself.
-- **The bank challenge (SCA).** When `pendingAction` is present, run the challenge yourself. There is no server-side resume on this slot: call `onEnter` again with the *identical* `PaymentInput`, or the consumer's card is authorized twice.
+- **The bank challenge (SCA).** When `pendingAction` is present, run the challenge yourself, then carry the payment forward. On the `"checkout"` arm, call `onResume()`: the server resumes the paused confirm. The pre-auth arms have no server-side resume: call `onEnter` again with the *identical* `PaymentInput` you first submitted, and do not create a new payment method for the retry.
 - **Recovery.** `onEnter` rejects on a recoverable payment failure, such as a declined card. The rejection is the override's to render.
 
 ### `checkoutProcessing`
