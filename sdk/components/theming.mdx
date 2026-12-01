@@ -23,8 +23,16 @@ type BrandTheme = {
   logoUrl?: string;
   headerImageUrl?: string;
   variant?: "default" | "retro" | "rounded" | "clean";
+  appearance?: {
+    corners?: "square" | "subtle" | "soft" | "pill";
+    border?: "none" | "hairline" | "bold";
+    depth?: "flat" | "layered" | "soft" | "offset";
+    motion?: "crisp" | "smooth" | "calm" | "springy";
+  };
 };
 ```
+
+`variant` picks a packaged preset and `appearance` adjusts its style settings; see [Variants](#variants) and [Style settings](#style-settings).
 
 Use theme values for presentation only. Do not use variants or theme fields to control access behavior.
 
@@ -77,14 +85,14 @@ export function BrandedLaunchArea() {
 }
 ```
 
-Nested themes shallow-merge over parent themes. This lets you set a site-level brand theme and override a single widget when needed.
+Nested themes shallow-merge over parent themes, except `appearance`, which combines setting by setting: a nested theme that sets only `corners` keeps the parent's `border`, `depth` and `motion`. This lets you set a site-level brand theme and override a single widget when needed.
 
 ## Precedence
 
 Four layers decide what a component actually renders, each able to override the one before it:
 
 1. **The SDK's `@theme` defaults** — the platform baseline for every token.
-2. **The variant's token block** — `[data-fanfare-variant="…"]`, where each packaged variant sets its own colours, fonts and component tokens.
+2. **The variant's token block and your style settings** — `[data-fanfare-variant="…"]`, where each packaged variant sets its own colours, fonts and component tokens, then the resolved [style settings](#style-settings), which apply over the variant's tokens for the shape and motion they control.
 3. **Your theme** — the fields a `BrandTheme` sets, emitted as CSS custom properties on the widget's `.fanfare-themed` element.
 4. **Your own CSS** — rules you write against `.fanfare-themed` or anything inside it.
 
@@ -102,6 +110,38 @@ One cascade detail is worth knowing before writing CSS against a themed widget. 
 | `retro` | You want a more stylized launch-page treatment. |
 
 Variants change presentation, not state or behavior.
+
+Set the variant with the `variant` prop on `ExperienceWidget` or `ThemeProvider`, or with `theme.variant`. On a widget the prop wins over `theme.variant`, which wins over a variant set by an enclosing `ThemeProvider` or by the experience's server-side brand theme.
+### Style settings
+
+A variant is a preset: a palette, type and signature moments, plus four style settings. A theme's `appearance` changes any of those settings and leaves the rest to the variant.
+
+| Setting | Steps | What it changes |
+| --- | --- | --- |
+| `corners` | `square`, `subtle`, `soft`, `pill` | One radius scale for the card, controls, fields, rows and chips. |
+| `border` | `none`, `hairline`, `bold` | Outline weight on the card, fields, rows, chips and outline buttons. |
+| `depth` | `flat`, `layered`, `soft`, `offset` | The shadow family for the card, buttons and selections. |
+| `motion` | `crisp`, `smooth`, `calm`, `springy` | The spring tuning behind every move, screen entrance and press. |
+
+Each variant starts from these values:
+
+| Variant | `corners` | `border` | `depth` | `motion` |
+| --- | --- | --- | --- | --- |
+| `default` | `soft` | `hairline` | `soft` | `smooth` |
+| `retro` | `square` | `bold` | `offset` | `crisp` |
+| `rounded` | `pill` | `hairline` | `soft` | `springy` |
+| `clean` | `subtle` | `hairline` | `layered` | `calm` |
+
+```tsx
+<ExperienceWidget
+  experienceId="exp_123"
+  theme={{ variant: "retro", appearance: { corners: "soft" } }}
+/>
+```
+
+This renders the `retro` preset with `soft` corners and retro's own `border`, `depth` and `motion`. A step the SDK does not recognise is ignored, leaving the variant's own value for that setting. Inside a custom slot, `useAppearance()` returns the resolved settings.
+
+The widget exposes the resolved settings as `data-ff-corners`, `data-ff-border`, `data-ff-depth` and `data-ff-motion` attributes next to `data-fanfare-variant`; see [Styling hooks](#styling-hooks).
 
 ## Styling hooks
 

@@ -54,6 +54,7 @@ Call `registerWebComponents()` once before rendering Fanfare custom elements.
 | `auto-enter-waitlist` | Automatically joins the waitlist when the routed sequence is in its scheduled phase and offers a waitlist attachment. |
 | `access-code` | Provides an access code when starting or rerouting. |
 | `checkout-url` | Destination for the default granted CTA. |
+| `server-now` | Server-minted ISO 8601 timestamp that anchors countdowns, and the time checks that follow them such as when a scheduled start counts as open and the sign-in resend cooldown, to server time, so a skewed device clock does not shift them. The element advances it by the time elapsed since it received the value. Without it, or with a value that is not a valid timestamp, these read the device clock. |
 | `locale` | Locale for built-in text. |
 | `translations` | JSON object of translation overrides. |
 | `theme-config` | JSON object matching `BrandTheme`. |
