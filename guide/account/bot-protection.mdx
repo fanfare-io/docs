@@ -1,0 +1,46 @@
+---
+title: Bot protection
+description: Check shoppers for being a person before they join your queues and draws, and turn the check off while you test with automated shoppers.
+---
+
+Before a shopper joins a queue or draw, Fanfare runs a short bot check: usually invisible, occasionally a quick verification step. It stops scripts from taking places that belong to real fans. The bot check is on for every organization by default, and you control it from **Settings → Bot Protection** (under **General**).
+
+## Before you start
+
+- You're signed in to the Fanfare admin at [admin.fanfare.io](https://admin.fanfare.io).
+- Only organization admins can turn the bot check on or off. Members can see whether it's on ([Team members](/guide/account/team)).
+
+## What the bot check does
+
+- **Who it applies to:** every shopper joining a queue or draw in your organization, on your own site or a hosted Fanfare page.
+- **How often:** once per browser. A shopper who passes keeps the pass for about an hour, so a second tab doesn't ask again.
+- **What the shopper sees:** most shoppers see nothing. When Fanfare needs more, the widget shows a short verification step before the shopper can join.
+
+The setting applies to your whole organization. You can't turn it off for one experience or for one shopper.
+
+## Turn the bot check off for testing
+
+Automated test shoppers (scripts, load tests, end-to-end test runs) can't pass the bot check, so they stop before joining. Turn the check off while those tests run.
+
+<Warning>
+  With the bot check off, anyone, including scripts and bots, can join your queues and draws without a check. Keep it off only while you test, and turn it back on before your next live drop.
+</Warning>
+
+1. Open **Settings → Bot Protection**.
+2. Turn off **Check shoppers before they join**.
+3. Confirm by selecting **Turn off**.
+
+While the check is off, a warning stays at the top of the page with a **Turn on** button.
+
+{/* image: guide-account-bot-protection-off */}
+
+## Turn the bot check back on
+
+1. Open **Settings → Bot Protection**.
+2. Select **Turn on** in the warning, or turn on **Check shoppers before they join**.
+
+The change takes effect for the next shopper who tries to join. Shoppers already in a queue or draw keep their place, though they may be asked to complete the check to stay in it.
+
+## Changing it through the API
+
+Developers can change the same setting with the Admin API, for example from a test setup script. See [Verification mode](/sdk/core/gates-and-auth#verification-mode).

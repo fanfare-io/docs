@@ -126,6 +126,7 @@
             "group": "Account",
             "pages": [
               "guide/account/organization",
+              "guide/account/bot-protection",
               "guide/account/team",
               "guide/account/payments",
               "guide/account/billing",
