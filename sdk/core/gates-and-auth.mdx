@@ -241,7 +241,7 @@ A mode change applies from the next routing call. Consumers already cleared keep
 
 ### Change the mode
 
-Verification mode is part of the organization's settings. An authenticated organization administrator changes it with `PUT /settings` on the Admin API (`https://admin.fanfare.io/api`), or your Fanfare contact can change it for you. The request replaces the whole `botMitigation` object, so send every field:
+Verification mode is part of the organization's settings. An organization admin can switch it between `required` and `off` in the dashboard under **Settings → Bot Protection** ([Bot protection](/guide/account/bot-protection)). To change it from code, an organization admin calls `PUT /settings` on the Admin API (`https://admin.fanfare.io/api`); a member's request is refused with 403. The request replaces the whole `botMitigation` object, so send every field:
 
 ```http
 PUT /settings HTTP/1.1

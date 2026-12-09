@@ -34,21 +34,9 @@ Fanfare combines several categories of protection:
 
 ## Configuring Protection
 
-### Protection Levels
+### The bot check
 
-Choose the protection level that matches the expected launch profile:
-
-| Level    | Description                            | Use Case      |
-| -------- | -------------------------------------- | ------------- |
-| Standard | Balanced protection and UX             | Most launches |
-| Enhanced | Stricter checks for higher-demand work | Major drops   |
-| Maximum  | Most restrictive protection posture    | Peak demand   |
-
-Configure protection in the dashboard under **Settings > Security**.
-
-### Per-Experience Settings
-
-Different experiences may need different protection levels. Use the dashboard or API to configure the protection posture, authentication requirements, and participation limits for each experience.
+Before a consumer joins a queue or draw, Fanfare runs a bot check. It is on for every organization by default, applies to the whole organization rather than to one experience, and an organization admin can turn it off under **Settings → Bot Protection**. Turn it off only while testing with automated consumers, and back on before a live launch. See [Bot protection](/guide/account/bot-protection) for the dashboard steps and [Verification mode](/sdk/core/gates-and-auth#verification-mode) for the API.
 
 ### Purchase And Participation Limits
 
